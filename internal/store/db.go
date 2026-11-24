@@ -590,6 +590,9 @@ CREATE TABLE password_links(
   created_at INTEGER NOT NULL,
   PRIMARY KEY(source, kind, external_id)
 );`,
+	// Re-probe files with embedded subtitles on the next scan to populate their disposition.
+	`ALTER TABLE media_streams ADD COLUMN hearing_impaired INTEGER NOT NULL DEFAULT 0;
+UPDATE items SET sidecar_sig='' WHERE id IN (SELECT item_id FROM media_streams WHERE type='subtitle' AND external_path='');`,
 }
 
 // ErrNewerSchema: the database was written by a newer Kinora (after rolling back an update, for example).
