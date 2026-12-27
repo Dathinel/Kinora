@@ -14,6 +14,8 @@ JUnit (Android szabályok és átadás), Swift Testing (iOS szabályok). A kész
      mappájába (`Android/data/…/files/Movies/kinora/`); tárhely-engedély nem kell. Amit a szerver még készít, azt az app
      1.2.6-tól a webkliens nélkül is átveszi (`HandOffJob`, JobScheduler): 1, 3, majd 15 percenként néz rá, és egyszerre
      legfeljebb 3 fájlt tölt. Az Android akkumulátor-kímélése ezt késleltetheti.
+   - **Évad (Android):** az „Évad letöltése” gomb az évad hiányzó részeit teszi a sorba a választott minőségben, ha van elég
+     hely.
 3. A feliratok (a szöveges sávok) WebVTT-ként a videó mellé kerülnek.
 4. Lejátszás kapcsolat nélkül:
    - **iOS:** a Letöltések fül; ha az app szerver nélkül indul, egy offline képernyő nyílik a letöltésekkel.

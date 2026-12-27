@@ -1618,6 +1618,7 @@ async function viewItem(id) {
     const tabs = h('div.tabs', { role: 'tablist' });
     const list = h('div.episodes');
     const seasonBtn = h('button.btn.season-mark', { type: 'button', hidden: true });
+    const seasonDl = h('span.row-gap');
     let seasonGen = 0;
     const showSeason = async (s, btn) => {
       const my = ++seasonGen;
@@ -1641,6 +1642,7 @@ async function viewItem(id) {
         finally { seasonBtn.disabled = false; }
       };
       put(list, ...eps.map(e => episodeRow(e, paint)));
+      put(seasonDl, deviceSeasonBtn(`${it.title} · ${T.season(s.season_num)}`, eps));
       paint();
     };
     let first = null;
@@ -1649,10 +1651,10 @@ async function viewItem(id) {
       tabs.append(b);
       if (!first || (d.play_next && d.play_next.parent_id === s.id)) first = [s, b];
     });
-    main.append(h('h2', { class: 'mt7' }, T.seasons), h('div.season-bar', null, tabs, seasonBtn), list);
+    main.append(h('h2', { class: 'mt7' }, T.seasons), h('div.season-bar', null, tabs, h('div.row-gap', null, seasonDl, seasonBtn)), list);
     if (first) showSeason(...first);
   }
-  if (it.kind === 'season' && d.episodes) main.append(h('h2', { class: 'mt7 mb3' }, T.episodes), h('div.episodes', null, d.episodes.map(e => episodeRow(e))));
+  if (it.kind === 'season' && d.episodes) main.append(h('h2', { class: 'mt7 mb3' }, T.episodes), deviceSeasonBtn([it.series_title, it.title].filter(Boolean).join(' · '), d.episodes) || '', h('div.episodes', null, d.episodes.map(e => episodeRow(e))));
   if (it.kind === 'movie' && it.tmdb_id) main.append(itemCollectionShelf(it));
   if (hasScores && it.tmdb_id) main.append(itemPeople(it));
   main.append(h('div.below', null,
@@ -1826,6 +1828,44 @@ async function deviceStart(id, url) {
     }
   } catch { subs = []; } // without subtitles rather than not at all
   return devCall(() => DEV.start(id, url, JSON.stringify(subs)));
+}
+
+// A whole season to the phone: what the profile does not have yet (or failed) is put on the device's list, and
+// deviceHandOff asks the server for it a few at a time. Hidden where there is nothing left to fetch.
+function deviceSeasonBtn(title, eps) {
+  if (!DEV || !eps.length) return null;
+  const pid = state.me.profile.id;
+  const missing = () => {
+    const have = new Set((devCall(() => DEV.list()) || []).filter(x => x.state !== 'failed' && (x.profiles || []).includes(pid)).map(x => x.id));
+    return eps.filter(e => !have.has(e.id));
+  };
+  const btn = h('button.btn', { type: 'button', onclick: () => {
+    const todo = missing();
+    if (!todo.length) return paint();
+    const q = h('select', { 'aria-label': T.downloadQ }, h('option', { value: 'original' }, T.original), ['1080p', '720p', '480p', '360p'].map(v => h('option', { value: v }, v)));
+    q.value = '720p';
+    modal(T.seasonDl, h('div', { class: 'stack' }, h('p', null, title), h('p.muted', null, (DEV.space ? T.seasonDlInfo : T.seasonDlInfoOpen)(todo.length)), field(T.downloadQ, q)), close => [
+      h('button.btn', { onclick: close }, T.cancel),
+      h('button.btn.primary', { onclick: () => {
+        const room = devCall(() => DEV.space()); // apps before 1.2.6 can't tell
+        const need = seasonBytes(todo, q.value) + DEV_KEEP_FREE;
+        if (room && room.free >= 0 && room.free < need) return toast(T.seasonDlNoRoom(num(need / 1e9, 1), num(room.free / 1e9, 1)), true);
+        const ok = todo.filter(e => deviceAsk(e, '', q.value)).length;
+        close();
+        toast(ok ? T.seasonDlStarted(ok) : T.dlDeviceFailed, !ok);
+        paint();
+        deviceHandOff();
+      } }, icon('dl'), T.download)]);
+  } });
+  const paint = () => { const n = missing().length; btn.hidden = !n; put(btn, icon('dl'), `${T.seasonDl} (${n})`); };
+  paint();
+  return btn;
+}
+// what the files will take up at most: the prepared ones never have a higher bit rate than the setting
+const DEV_KEEP_FREE = 1.5e9, DEV_BITRATES = { '1080p': 6e6, '720p': 3e6, '480p': 1.2e6, '360p': 6e5 };
+function seasonBytes(eps, quality) {
+  return eps.reduce((sum, e) => sum + (quality === 'original' ? e.size || (e.bitrate || 0) * (e.runtime_sec || 0) / 8
+    : (DEV_BITRATES[quality] + 2e5) * (e.runtime_sec || 0) / 8), 0);
 }
 
 // Hands every title the server has finished to the phone, and asks for the ones that are still to be prepared

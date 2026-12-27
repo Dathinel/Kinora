@@ -37,6 +37,10 @@ A kiadások részletes jegyzete: [docs/releases/](docs/releases/). Ez a fájl a 
 - **Android, letöltések:** a sorba tett letöltések akkor is végigmennek, ha közben kilépsz az appból, feliratokkal együtt.
   Az app 1.2.6-os verziója kell hozzá. / Queued downloads go on after leaving the app, with their subtitles. Needs version
   1.2.6 of the app.
+- **Android, évad letöltése:** egy gombbal az évad összes hiányzó része letölthető az eszközre, választható minőségben; az
+  app előbb megnézi, van-e elég hely. A szerver frissítése kell hozzá, a helyet az app 1.2.6-os verziója ellenőrzi. /
+  One button downloads all missing episodes of a season to the device in the chosen quality, after checking the free
+  space. Needs the updated server; the space check needs version 1.2.6 of the app.
 - **Mac, lejátszó:** a vezérlők akkor is eltűnnek, ha a néző megnyitotta a beállítások vagy a fejezetek menüjét. / The
   player's controls hide again after the options or chapters menu was opened.
 - **iPhone, iPad, Mac és Apple TV, csillagok:** a filmek, sorozatok, évadok és epizódok oldalán 1–5 csillag adható,
