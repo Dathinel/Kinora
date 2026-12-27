@@ -28,7 +28,7 @@ public class KinoraOffline {
     KinoraOffline(Activity activity, WebView webView) {
         this.activity = activity;
         this.webView = webView;
-        this.store = new OfflineStore(activity);
+        this.store = OfflineStore.get(activity);
     }
 
     /** The top-level page's address (read on the UI thread; the bridge calls arrive on another one). */
@@ -148,11 +148,35 @@ public class KinoraOffline {
         });
     }
 
-    /** {id, key, title, meta, quality, profile}: the server prepares it; answers {"state": …}. */
+    /** {id, key, title, meta, quality, profile}: the server prepares it (no key: it is still to be asked); answers {"state": …}. */
     @JavascriptInterface
     public String want(String json) {
         String page = pageUrl();
-        return answer(() -> new JSONObject().put("state", store.want(serverOfPage(page), new JSONObject(json))));
+        return answer(() -> {
+            String state = store.want(serverOfPage(page), Links.originOf(page), new JSONObject(json));
+            HandOffJob.kick(activity.getApplicationContext()); // goes on without the web client
+            return new JSONObject().put("state", state);
+        });
+    }
+
+    /** The server could not prepare it. */
+    @JavascriptInterface
+    public String fail(int id) {
+        String page = pageUrl();
+        return answer(() -> {
+            store.fail(serverOfPage(page), id, "server");
+            return null;
+        });
+    }
+
+    /** {"free": bytes} where the downloads go; -1 when unknown. */
+    @JavascriptInterface
+    public String space() {
+        String page = pageUrl();
+        return answer(() -> {
+            serverOfPage(page);
+            return new JSONObject().put("free", store.freeSpace());
+        });
     }
 
     /** The server finished: download url (on this server only) and the subtitles [{lang, label, text}]. */

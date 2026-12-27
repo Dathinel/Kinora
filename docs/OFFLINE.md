@@ -1,7 +1,7 @@
 # Offline letöltés a mobilappokban
 
 Állapot: **megvalósítva, valódi készüléken még nincs kipróbálva** (Android és iOS). Automatikus tesztek: Go (szerver),
-JUnit (Android szabályok), Swift Testing (iOS szabályok). A készüléken végigjárandó lista lent van.
+JUnit (Android szabályok és átadás), Swift Testing (iOS szabályok). A készüléken végigjárandó lista lent van.
 
 ## Hogyan működik
 
@@ -11,7 +11,9 @@ JUnit (Android szabályok), Swift Testing (iOS szabályok). A készüléken vég
    - **iOS:** háttér-`URLSession` (az app felfüggesztése alatt is fut, a megszakadt átvitel onnan folytatódik, ahol
      abbamaradt), Live Activity a zárolási képernyőn.
    - **Android:** a rendszer DownloadManagere (értesítéssel, az app bezárása és újraindítás után is fut), az app saját
-     mappájába (`Android/data/…/files/Movies/kinora/`); tárhely-engedély nem kell.
+     mappájába (`Android/data/…/files/Movies/kinora/`); tárhely-engedély nem kell. Amit a szerver még készít, azt az app
+     1.2.6-tól a webkliens nélkül is átveszi (`HandOffJob`, JobScheduler): 1, 3, majd 15 percenként néz rá, és egyszerre
+     legfeljebb 3 fájlt tölt. Az Android akkumulátor-kímélése ezt késleltetheti.
 3. A feliratok (a szöveges sávok) WebVTT-ként a videó mellé kerülnek.
 4. Lejátszás kapcsolat nélkül:
    - **iOS:** a Letöltések fül; ha az app szerver nélkül indul, egy offline képernyő nyílik a letöltésekkel.
@@ -58,6 +60,7 @@ keretet nem lehet megkülönböztetni. A Kinora webkliense nem használ iframe-e
 |---|---|
 | `internal/server/download_test.go` | valódi 360p előkészítés; a kész letöltés `file_url`-je munkamenet nélkül letölthető; token nélkül 401; másik cím tokenje 404; az „eredeti” URL is tokennel jön |
 | `apps/android/…/OfflineRulesTest.java` | szerver-cím felismerése, letöltés csak a saját szerverről, profil-láthatóság, törlés, biztonságos fájlnév |
+| `apps/android/…/HandOffRulesTest.java` | mikor kér, vár, indít vagy ad fel egy letöltést a háttérmunka; mennyi időnként néz rá |
 | `apps/ios/KinoraKit/Tests/…/OfflineAccessTests.swift` | profil-láthatóság (gyerekprofil, régi letöltések), törlés más profilok mellett |
 | `web/i18n_test.go` | a webkliens minden szövege megvan magyarul, angolul és németül |
 
@@ -74,6 +77,8 @@ keretet nem lehet megkülönböztetni. A Kinora webkliense nem használ iframe-e
    Folytatás sorban a film az offline pozícióval.
 5. Gyerekprofillal belépve a felnőtt profil letöltése nem látszik (online a Letöltések oldalon, offline az indítóban).
 6. Törlés offline és online.
+7. Egy évad oldalán „Évad letöltése” (360p), majd az app azonnali bezárása a legutóbbiak közül: a részek sorban megérkeznek,
+   feliratokkal. Ugyanez a telefon újraindítása után is.
 
 **iOS** (iPhone):
 
@@ -85,8 +90,9 @@ keretet nem lehet megkülönböztetni. A Kinora webkliense nem használ iframe-e
 
 ## Nincs benne
 
-- Androidon a letöltés átadása a webklienstől indul: amit a szerver akkor készít el, amikor az app zárva van, a
-  következő megnyitáskor kerül át a DownloadManagerhez.
+- Az Android app 1.2.6 előtti verzióiban a letöltés átadása a webklienstől indul: amit a szerver akkor készít el, amikor az
+  app zárva van, a következő megnyitáskor kerül át a DownloadManagerhez. Ugyanez történik, ha a felhasználó a rendszer
+  beállításaiban kényszerítve állítja le az appot.
 - A TV-appok (Tizen, webOS, Titan) nem töltenek le; az Android TV ugyanazt az APK-t használja, ott is működik.
 - Az offline lejátszó Androidon a WebView saját `<video>` lejátszója (a webkliens lejátszójának funkciói, például az
   intró átugrása, offline nincsenek meg).

@@ -34,6 +34,9 @@ A kiadások részletes jegyzete: [docs/releases/](docs/releases/). Ez a fájl a 
   Teljes sebességgel a szerver és az alkalmazás frissítése után; régebbi szerverrel a várakozó részek később indulnak. /
   Downloading several episodes at once goes on after leaving the app. Works best with both the server and the app
   updated; with an older server the waiting episodes start later.
+- **Android, letöltések:** a sorba tett letöltések akkor is végigmennek, ha közben kilépsz az appból, feliratokkal együtt.
+  Az app 1.2.6-os verziója kell hozzá. / Queued downloads go on after leaving the app, with their subtitles. Needs version
+  1.2.6 of the app.
 - **Mac, lejátszó:** a vezérlők akkor is eltűnnek, ha a néző megnyitotta a beállítások vagy a fejezetek menüjét. / The
   player's controls hide again after the options or chapters menu was opened.
 - **iPhone, iPad, Mac és Apple TV, csillagok:** a filmek, sorozatok, évadok és epizódok oldalán 1–5 csillag adható,

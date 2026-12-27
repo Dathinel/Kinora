@@ -1799,15 +1799,19 @@ function devCall(fn) { try { const r = JSON.parse(fn()); return r && r.error ? n
 
 // asked on the title page: remember it on the device; the hand-over waits until the server has the file
 async function deviceWant(it, job, quality) {
-  const p = state.me.profile;
-  const meta = { series: it.series_title || '', position: (it.user_data && it.user_data.position) || 0,
-    episode: it.kind === 'episode' && it.season_num != null ? `S${String(it.season_num).padStart(2, '0')}E${String(it.episode_num || 0).padStart(2, '0')}` : '' };
-  const r = devCall(() => DEV.want(JSON.stringify({ id: it.id, key: job.key || '', title: it.title, meta, quality, profile: p.id })));
+  const r = deviceAsk(it, job.key || '', quality);
   if (!r) return toast(T.dlDeviceFailed, true);
   if (r.state === 'done') return toast(T.dlOnDevice);
   if (job.url) await deviceStart(it.id, job.url); // the original file: nothing to prepare
   toast(T.dlDeviceStarted);
   deviceHandOff();
+}
+// puts it on the device's list; without a key the server is still to be asked (deviceHandOff, or the app itself)
+function deviceAsk(it, key, quality) {
+  const p = state.me.profile;
+  const meta = { series: it.series_title || '', position: (it.user_data && it.user_data.position) || 0,
+    episode: it.kind === 'episode' && it.season_num != null ? `S${String(it.season_num).padStart(2, '0')}E${String(it.episode_num || 0).padStart(2, '0')}` : '' };
+  return devCall(() => DEV.want(JSON.stringify({ id: it.id, key, title: it.title, meta, quality, profile: p.id })));
 }
 
 // the subtitles go along as text (fetched with this session), the file through a stream-token URL
@@ -1824,21 +1828,46 @@ async function deviceStart(id, url) {
   return devCall(() => DEV.start(id, url, JSON.stringify(subs)));
 }
 
-// Hands every title the server has finished to the phone. Runs while the web client is open (every 5 s while
-// something is being prepared); a title prepared while the app was closed goes over the next time it opens.
-let handOffTimer = 0;
+// Hands every title the server has finished to the phone, and asks for the ones that are still to be prepared
+// (a season is longer than what one user may have in preparation). Every 5 s while the web client is open;
+// after that the app goes on by itself with the same rules (HandOffJob.java, HandOffRules.java; since 1.2.6).
+// A few files at a time: their links are valid for hours only.
+const DEV_MAX_RUNNING = 3;
+let handOffTimer = 0, handingOff = false;
 async function deviceHandOff() {
   clearTimeout(handOffTimer);
-  if (!DEV || !state.me || !state.me.profile) return;
-  const mine = (devCall(() => DEV.list()) || []).filter(x => x.state === 'preparing');
-  if (!mine.length) return;
-  let jobs = [];
-  try { jobs = (await GET('/api/downloads', { quiet: true })).jobs; } catch { /* offline for a moment */ }
-  for (const x of mine) {
-    const j = jobs.find(j => j.key === x.key);
-    if (j && j.status === 'done' && j.file_url) await deviceStart(x.id, j.file_url);
+  if (!DEV || !state.me || !state.me.profile || handingOff) return;
+  const pid = state.me.profile.id;
+  const all = devCall(() => DEV.list()) || [];
+  const waiting = all.filter(x => x.state === 'preparing');
+  if (!waiting.length) return;
+  handingOff = true;
+  try {
+    let running = all.filter(x => x.state === 'downloading').length, full = false;
+    const { jobs } = await GET('/api/downloads', { quiet: true });
+    for (const x of waiting) {
+      if (!state.me || !state.me.profile || state.me.profile.id !== pid) return;
+      const room = running < DEV_MAX_RUNNING, j = x.key && jobs.find(j => j.key === x.key);
+      if (j) {
+        if (j.status === 'done' && j.file_url && room) { await deviceStart(x.id, j.file_url); running++; }
+        else if (j.status === 'error' && DEV.fail) devCall(() => DEV.fail(x.id));
+      } else if (!full && (x.profiles || []).includes(pid) && (room || x.quality !== 'original')) {
+        try {
+          const r = await POST(`/api/items/${x.id}/download`, { quality: x.quality || '720p' }, { quiet: true });
+          if (r.url) { await deviceStart(x.id, r.url); running++; }
+          else if ((devCall(() => DEV.list()) || []).some(y => y.id === x.id && y.state === 'preparing')) { // not deleted meanwhile
+            devCall(() => DEV.want(JSON.stringify({ id: x.id, key: r.key, title: x.title, meta: x.meta, quality: x.quality, profile: pid })));
+          }
+        } catch (e) {
+          if ([400, 404, 410].includes(e.status)) { if (DEV.fail) devCall(() => DEV.fail(x.id)); } else full = true;
+        }
+      }
+    }
+  } catch { /* offline for a moment */ } finally {
+    handingOff = false;
+    clearTimeout(handOffTimer);
+    handOffTimer = setTimeout(deviceHandOff, 5000);
   }
-  handOffTimer = setTimeout(deviceHandOff, 5000);
 }
 
 // on every start with a profile: tell the phone who is watching, send what was watched offline

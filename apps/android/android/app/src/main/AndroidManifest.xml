@@ -84,6 +84,15 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- downloads to the device go on without the web client; the DownloadManager says when a file is done -->
+        <service
+            android:name=".HandOffJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".HandOffJob$Finished" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter>
+        </receiver>
+
         <receiver android:name=".Widgets$Continue" android:exported="false" android:label="@string/widget_continue">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_continue" />

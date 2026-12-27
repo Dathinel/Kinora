@@ -84,6 +84,7 @@ public class SyncJob extends JobService {
     }
 
     static void run(Context ctx) {
+        HandOffJob.kick(ctx); // the app was left, or a boot or a force stop lost the job
         Api api = Api.open(ctx);
         if (api == null) {
             Widgets.signedOut(ctx);

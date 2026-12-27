@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,11 @@ final class Api {
 
     /** null when no server was opened yet or the session is gone. */
     static Api open(Context ctx) {
-        String origin = Prefs.origin(ctx);
+        return open(Prefs.origin(ctx));
+    }
+
+    /** The session the web client has at this address (the WebView keeps it per address); null when there is none. */
+    static Api open(String origin) {
         if (origin == null) return null;
         String cookies;
         try {
@@ -87,7 +92,24 @@ final class Api {
     }
 
     JSONObject get(String path) throws Exception {
-        return new JSONObject(new String(read(connect(path), 8 << 20), StandardCharsets.UTF_8));
+        return new JSONObject(text(path));
+    }
+
+    String text(String path) throws IOException {
+        return new String(read(connect(path), 8 << 20), StandardCharsets.UTF_8);
+    }
+
+    JSONObject post(String path, JSONObject body) throws Exception {
+        byte[] b = body.toString().getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection c = connect(path);
+        c.setRequestMethod("POST");
+        c.setInstanceFollowRedirects(false);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setFixedLengthStreamingMode(b.length);
+        try (OutputStream out = c.getOutputStream()) { out.write(b); }
+        String answer = new String(read(c, 8 << 20), StandardCharsets.UTF_8).trim();
+        return answer.isEmpty() ? new JSONObject() : new JSONObject(answer);
     }
 
     /** An image of this server, scaled down to about maxPx on its longer side; null when there is none. */

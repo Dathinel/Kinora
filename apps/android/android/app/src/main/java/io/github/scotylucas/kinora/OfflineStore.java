@@ -27,8 +27,9 @@ import java.util.List;
  *
  * index.json in the app's private files:
  *   servers:  id → {name, hosts[], lastProfile{id,name,kids}}   (hosts: the addresses the launcher opened it on)
- *   items:    [{server, id, title, meta{}, quality, key, state, dm, file, subs[], profiles[], size, savedAt}]
- *             state: preparing (the server transcodes) | downloading | done | failed
+ *   items:    [{server, origin, id, title, meta{}, quality, key, state, dm, file, subs[], profiles[], size, savedAt}]
+ *             state: preparing (the server transcodes, or is still to be asked: no key) | downloading | done | failed
+ *             origin: the address it was asked on; HandOffJob goes on there when the app is closed
  *   progress: "server|id" → {position, ended}   (watched offline, sent by the web client once online)
  */
 final class OfflineStore {
@@ -39,7 +40,15 @@ final class OfflineStore {
     private final File dir;
     private JSONObject index;
 
-    OfflineStore(Context ctx) {
+    private static OfflineStore shared;
+
+    /** One for the whole app: the bridge and HandOffJob change the same index. */
+    static synchronized OfflineStore get(Context ctx) {
+        if (shared == null) shared = new OfflineStore(ctx);
+        return shared;
+    }
+
+    private OfflineStore(Context ctx) {
         this.ctx = ctx.getApplicationContext();
         dir = new File(this.ctx.getFilesDir(), "offline");
         //noinspection ResultOfMethodCallIgnored
@@ -120,7 +129,7 @@ final class OfflineStore {
      * The web client asked the server to prepare a title for this profile. A title another profile of this
      * server already saved is not fetched again: it just becomes this profile's too ("done").
      */
-    synchronized String want(String server, JSONObject in) throws JSONException {
+    synchronized String want(String server, String origin, JSONObject in) throws JSONException {
         int id = in.getInt("id");
         long profile = in.optLong("profile");
         if (profile <= 0) throw new JSONException("no profile");
@@ -140,9 +149,60 @@ final class OfflineStore {
         item.put("quality", in.optString("quality"));
         item.put("key", in.optString("key"));
         if (!"downloading".equals(item.optString("state"))) item.put("state", "preparing");
-        item.put("error", "");
+        item.put("origin", origin == null ? "" : origin);
+        item.put("error", "").put("renewals", 0);
         save();
         return item.getString("state");
+    }
+
+    /** Titles the device still waits for. */
+    synchronized List<JSONObject> waiting() throws JSONException {
+        refresh();
+        List<JSONObject> out = new ArrayList<>();
+        for (JSONObject item : items(null)) if ("preparing".equals(item.optString("state"))) out.add(copy(item));
+        return out;
+    }
+
+    synchronized boolean hasWaiting() {
+        try {
+            return !waiting().isEmpty();
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
+    /** Files on their way to the device. */
+    synchronized int running() throws JSONException {
+        int n = 0;
+        for (JSONObject item : items(null)) if ("downloading".equals(item.optString("state"))) n++;
+        return n;
+    }
+
+    /** The server prepares it under this key; false when it was removed (or handed over) meanwhile. */
+    synchronized boolean asked(String server, int id, String key) throws JSONException {
+        JSONObject item = find(server, id);
+        if (item == null || !"preparing".equals(item.optString("state"))) return false;
+        item.put("key", key);
+        save();
+        return true;
+    }
+
+    /** The server could not prepare it. */
+    synchronized void fail(String server, int id, String error) throws JSONException {
+        JSONObject item = find(server, id);
+        if (item == null || !"preparing".equals(item.optString("state"))) return;
+        item.put("state", "failed").put("error", error);
+        save();
+    }
+
+    /** Free space where the downloads go, in bytes; -1 when unknown. */
+    long freeSpace() {
+        File movies = ctx.getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+        return movies == null ? -1 : movies.getUsableSpace();
+    }
+
+    private static JSONObject copy(JSONObject o) throws JSONException {
+        return new JSONObject(o.toString()); // what leaves the store is read while another thread may change the index
     }
 
     /** The server finished preparing: the DownloadManager takes over. url is already checked to be on the server. */
@@ -201,6 +261,10 @@ final class OfflineStore {
             if (status == DownloadManager.STATUS_SUCCESSFUL) {
                 item.put("state", "done").put("size", new File(item.optString("file")).length()).put("savedAt", System.currentTimeMillis());
                 changed = true;
+            } else if (status == DownloadManager.STATUS_FAILED && HandOffRules.renew(reason, item.optInt("renewals"))) {
+                dm.remove(dmId);
+                item.put("state", "preparing").put("renewals", item.optInt("renewals") + 1);
+                changed = true;
             } else if (status == DownloadManager.STATUS_FAILED || status == -1) {
                 item.put("state", "failed").put("error", status == -1 ? "cancelled" : "error " + reason);
                 changed = true;
@@ -215,7 +279,7 @@ final class OfflineStore {
     synchronized JSONArray list(String server) throws JSONException {
         refresh();
         JSONArray out = new JSONArray();
-        for (JSONObject item : items(server)) out.put(item);
+        for (JSONObject item : items(server)) out.put(copy(item));
         return out;
     }
 
@@ -225,7 +289,7 @@ final class OfflineStore {
         JSONArray out = new JSONArray();
         for (JSONObject item : items(server)) {
             if ("done".equals(item.optString("state")) && OfflineRules.canSee(ints(item.optJSONArray("profiles")), profile)
-                    && new File(item.optString("file")).isFile()) out.put(item);
+                    && new File(item.optString("file")).isFile()) out.put(copy(item));
         }
         return out;
     }
@@ -311,7 +375,7 @@ final class OfflineStore {
         return out;
     }
 
-    private static List<Integer> ints(JSONArray a) {
+    static List<Integer> ints(JSONArray a) {
         List<Integer> out = new ArrayList<>();
         for (int i = 0; a != null && i < a.length(); i++) out.add(a.optInt(i));
         return out;
