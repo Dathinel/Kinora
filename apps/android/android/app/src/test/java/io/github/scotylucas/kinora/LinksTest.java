@@ -31,6 +31,9 @@ public class LinksTest {
     @Test
     public void notificationLinks() {
         assertEquals("kinora://journal?recap=2026-10", Links.ofNotification("#/journal?recap=2026-10", 0));
+        assertEquals("kinora://requests", Links.ofNotification("#/requests", 0)); // a new request has no title in the library yet
+        assertEquals("#/requests", Links.hashOf("kinora://requests"));
+        assertNull(Links.hashOf("kinora://requests/5"));
         assertEquals("kinora://item/5", Links.ofNotification("#/admin/requests", 5));
         assertEquals("kinora://item/5", Links.ofNotification("", 5));
         assertEquals("kinora://home", Links.ofNotification(null, 0));

@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 final class Links {
     private Links() {}
 
-    // the screens a link may open: kinora://item/42, play/42, party/ABC234, journal, downloads, search, resume, home
+    // the screens a link may open: kinora://item/42, play/42, party/ABC234, journal, downloads, requests, search, resume, home
     private static final Pattern LINK = Pattern.compile(
-            "^#/(item/\\d+|play/\\d+|party/[A-Za-z0-9]{4,12}|journal|downloads|search|resume|home)(\\?[A-Za-z0-9=&%._-]*)?$");
+            "^#/(item/\\d+|play/\\d+|party/[A-Za-z0-9]{4,12}|journal|downloads|requests|search|resume|home)(\\?[A-Za-z0-9=&%._-]*)?$");
 
     /** kinora://play/42?x=1 → "#/play/42?x=1"; null for anything the app does not open. */
     static String hashOf(String link) {

@@ -134,7 +134,7 @@ A webkliens `web/static/appshell.js`-e köti be őket (`KinoraApp.haptic`, `shar
 |---|---|---|
 | Kép a képben | `MainActivity`, `KinoraAndroid.pip` | gomb a lejátszóban; Android 12+ magától, 8–11-en a kezdőképernyőre lépéskor; TV-n nincs |
 | Médiavezérlő, háttérlejátszás | `MediaService`, `MediaButtons` | a lejátszó `navigator.mediaSession`-je → értesítés, zárképernyő, fülhallgató gombjai; foreground service lejátszás közben |
-| `kinora://` linkek | `Links`, `MainActivity` | `item/ID`, `play/ID`, `party/KÓD`, `journal`, `downloads`, `search`, `resume`, `home`; minden más link eldobva |
+| `kinora://` linkek | `Links`, `MainActivity` | `item/ID`, `play/ID`, `party/KÓD`, `journal`, `downloads`, `requests`, `search`, `resume`, `home`; minden más link eldobva |
 | Alkalmazás-parancsikonok | `res/xml/shortcuts.xml` | Folytatás, Keresés, Napló, Letöltések |
 | Rezgés, megosztás | `KinoraAndroid.haptic`, `share` | lejátszás/tekerés, kedvenc, átugrás, következő rész; a party linkje a rendszer megosztójával |
 | Widgetek | `Widgets`, `SyncJob` | Folytatás és Új a könyvtárban (3 poszter), Napló (e havi megtekintések, órák) |
