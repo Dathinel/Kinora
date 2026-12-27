@@ -12,6 +12,8 @@ Az elsődleges telepítési mód a Docker.
 
 **iPhone, iPad, Mac és Apple TV:** [Kinora az App Store-ban](https://apps.apple.com/us/app/kinora/id6835940722) (egy app mind a négyre)
 
+**Android – zárt béta a Google Playen:** 1) [Lépj be a tesztelői csoportba](https://groups.google.com/g/kinoraclosetest), 2) [jelentkezz tesztelőnek](https://play.google.com/apps/testing/io.github.scotylucas.kinora), 3) telepítsd a Kinorát a Google Playről. Mindhárom lépéshez ugyanazt a Google-fiókot használd.
+
 ![Kezdőlap](docs/screenshots/05-home.png)
 
 ## Telepítés Dockerrel (ajánlott)
