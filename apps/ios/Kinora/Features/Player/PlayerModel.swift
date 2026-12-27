@@ -278,7 +278,8 @@ final class PlayerModel: NSObject {
             offset = info.mode == .direct ? 0 : (info.startOffset ?? 0)
             position = t
             syncChapter()
-            pendingSeek = info.mode == .direct && t > 0 ? t : nil
+            // A copied stream starts at the keyframe before `t`: begin playing at `t` all the same.
+            pendingSeek = t > offset ? t - offset : nil
             let playerItem = AVPlayerItem(url: url)
             watch(playerItem)
             player.replaceCurrentItem(with: playerItem)
@@ -468,6 +469,7 @@ final class PlayerModel: NSObject {
             let rel = t - offset
             if rel >= 0, let range = player.currentItem?.seekableTimeRanges.last?.timeRangeValue,
                rel <= range.end.seconds {
+                if pendingSeek != nil { pendingSeek = rel }
                 player.seek(to: CMTime(seconds: rel, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
             } else {
                 // Not transcoded yet (or behind the start of this session): new session from there.

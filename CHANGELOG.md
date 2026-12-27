@@ -5,6 +5,9 @@ A kiadások részletes jegyzete: [docs/releases/](docs/releases/). Ez a fájl a 
 
 ## Kiadatlan / Unreleased
 
+- **Lejátszás, felirat:** folytatás vagy beletekerés után a felirat nem jár előrébb a képnél, ha a szerver a képet
+  átkódolás nélkül csomagolja át. A szerver frissítése a már telepített appokat is javítja. / Subtitles no longer run
+  ahead of the picture after resuming or seeking in a remuxed title. Updating the server also fixes installed apps.
 - **Keresés:** a könyvtár keresője nem különbözteti meg az ékezeteket és a nagybetűket, és a szavak sorrendje sem számít
   („aranyelet” → „Aranyélet”). / Library search ignores accents, case and word order.
 - **Web, Irányítópult:** az egyenként hiányzó fájlok száma lekerült; figyelmeztetés akkor jelenik meg, ha egy könyvtár

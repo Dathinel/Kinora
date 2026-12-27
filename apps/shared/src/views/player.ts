@@ -119,13 +119,17 @@ route('play', async (parts, q) => {
       video.addEventListener('loadedmetadata', once);
     } else {
       offset = r.start_offset || 0;
+      // A copied stream starts at the keyframe before the asked second: begin playing at that second.
+      const from = Math.max(0, at - offset);
       if (!nativeHLS(platform) && Hls.isSupported()) {
-        hls = new Hls({ maxBufferLength: 30, backBufferLength: 30, manifestLoadingMaxRetry: 8, manifestLoadingRetryDelay: 700, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 6 });
+        hls = new Hls({ startPosition: from, maxBufferLength: 30, backBufferLength: 30, manifestLoadingMaxRetry: 8, manifestLoadingRetryDelay: 700, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 6 });
         hls.on(Hls.Events.ERROR, (_e: any, d: any) => { if (d && d.fatal) fail(T.playErr + ' (' + d.details + ')', r.reasons); });
         hls.loadSource(url);
         hls.attachMedia(video);
       } else {
         video.src = url;
+        const once = () => { video.removeEventListener('loadedmetadata', once); if (from > 0) video.currentTime = from; };
+        video.addEventListener('loadedmetadata', once);
       }
     }
     video.play().catch(() => { /* autoplay blocked until a key press */ });

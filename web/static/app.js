@@ -3371,6 +3371,8 @@ async function viewPlayer(id, q) {
     // the server sends chapters with Go field names (Start, Title)
     r.chapters = (r.chapters || []).map(c => ({ start: c.start ?? c.Start ?? 0, title: c.title ?? c.Title ?? '' }));
     info = r; mode = r.mode; session = r.session || null; offset = r.start_offset || 0;
+    // a copied stream starts at the keyframe before the asked second: begin playing at that second
+    const from = mode === 'direct' ? startAt : Math.max(0, startAt - offset);
     if (!tp && !tpTimer) loadTrickplay();
     duration = r.duration || 0; credits = r.credits_start ?? null;
     segments = r.segments || [];
@@ -3382,13 +3384,13 @@ async function viewPlayer(id, q) {
     const autoplay = opts.paused ? false : true;
     if (casting) {
       castEnded = false;
-      castSt = { connected: true, position: mode === 'direct' ? startAt : 0, playing: false };
+      castSt = { connected: true, position: from, playing: false };
       const art = item && imgURL(item, item.kind === 'episode' ? 'thumb' : 'backdrop');
       castApi.load({
         url: new URL(r.url, location.href).href, mime: mode === 'direct' ? 'video/mp4' : 'application/x-mpegURL',
         title: item ? (item.kind === 'episode' ? item.series_title : item.title) : '',
         subtitle: item && item.kind === 'episode' ? `${T.ep(item.season_num, item.episode_num)} · ${item.title}` : '',
-        image: art ? new URL(art, location.href).href : '', start: mode === 'direct' ? startAt : 0,
+        image: art ? new URL(art, location.href).href : '', start: from,
       });
       put(mid, castNote);
       paintTimeline();
@@ -3401,7 +3403,7 @@ async function viewPlayer(id, q) {
       // Safari's ManagedMediaSource lets the browser pause loading ("endstreaming") and it does not always resume it,
       // so playback stopped at the end of the first ~80 s; classic MediaSource keeps hls.js in charge. Where only
       // ManagedMediaSource exists (iPhone) the native HLS player below is used instead.
-      hls = new Hls({ maxBufferLength: 30, backBufferLength: 60, startPosition: 0, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 6, fragLoadingMaxRetry: 6, preferManagedMediaSource: !window.MediaSource });
+      hls = new Hls({ maxBufferLength: 30, backBufferLength: 60, startPosition: from, manifestLoadingMaxRetry: 6, levelLoadingMaxRetry: 6, fragLoadingMaxRetry: 6, preferManagedMediaSource: !window.MediaSource });
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
@@ -3412,6 +3414,7 @@ async function viewPlayer(id, q) {
       hls.attachMedia(video);
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = r.url;
+      video.addEventListener('loadedmetadata', () => { if (from > 0) video.currentTime = from; }, { once: true });
     } else {
       return showError(T.noHls);
     }

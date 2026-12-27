@@ -395,13 +395,35 @@ func (m *Manager) start(ctx context.Context, sp HLSSpec) (*Session, error) {
 	m.mu.Unlock()
 	m.log.Info("transcode started", "session", id, "item", sp.Item.Title, "mode", s.Mode, "encoder", s.Encoder, "decode", firstNonEmpty(s.Decode, "cpu"), "start", sp.Start)
 
+	// Looked up while the first segment is being written, so it costs next to no extra waiting.
+	realStart := func() {}
+	if sp.Decision.VideoCopy && sp.Start > 0 {
+		found := make(chan struct{})
+		at, startErr := sp.Start, error(nil)
+		go func() {
+			defer close(found)
+			at, startErr = copyStart(ctx, sp)
+		}()
+		realStart = func() {
+			<-found
+			if startErr != nil {
+				m.log.Warn("real start of the copied stream unknown; subtitles may be early", "session", id, "err", startErr)
+				return
+			}
+			s.Start = at
+			m.log.Debug("copied stream starts at a keyframe", "session", id, "requested", sp.Start, "start", at)
+		}
+	}
+
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		if hasSegment(filepath.Join(dir, "index.m3u8")) {
+			realStart()
 			return s, nil
 		}
 		if s.Finished() {
 			if hasSegment(filepath.Join(dir, "index.m3u8")) {
+				realStart()
 				return s, nil
 			}
 			m.Stop(id)

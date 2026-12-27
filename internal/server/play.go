@@ -117,7 +117,7 @@ func (s *Server) handlePlayback(w http.ResponseWriter, r *http.Request, c *reqCt
 	}
 	resp["url"] = withStreamToken("/api/hls/"+sess.ID+"/index.m3u8", tok)
 	resp["session"] = sess.ID
-	resp["start_offset"] = req.Start
+	resp["start_offset"] = sess.Start // a copied stream starts at the keyframe before req.Start
 	if d.VideoCopy {
 		resp["encoder"] = "copy"
 		resp["encoder_label"] = "nincs videó-átkódolás (copy)"
