@@ -292,28 +292,48 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         PushManager.shared.registrationFailed(error)
     }
 
+    // Both with the completion handler, not `async`: UIKit's handler for a tap must be called on the
+    // main thread (it asserts, and the app dies), and the `async` form calls it wherever it ended.
+
     /// In the foreground too, as a banner.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let action = response.actionIdentifier
         let info = response.notification.request.content.userInfo
         let server = info[PushKeys.server] as? String
-        // Jóváhagyás / Elutasítás decide a new request in the background, without opening the app.
-        if response.actionIdentifier == PushPresentation.approveAction || response.actionIdentifier == PushPresentation.denyAction {
-            let note = (response as? UNTextInputNotificationResponse)?.userText
-            return await Self.decide(response.actionIdentifier == PushPresentation.approveAction, note: note,
-                                     request: (info[PushKeys.request] as? NSNumber)?.intValue, server: server,
-                                     notification: response.notification.request.identifier, title: response.notification.request.content.subtitle)
+        let link = info[PushKeys.link] as? String
+        let request = (info[PushKeys.request] as? NSNumber)?.intValue
+        let note = (response as? UNTextInputNotificationResponse)?.userText
+        let notification = response.notification.request.identifier
+        let title = response.notification.request.content.subtitle
+        // Only ever called below, on the main actor.
+        nonisolated(unsafe) let done = completionHandler
+        Task { @MainActor in
+            await Self.respond(to: action, link: link, note: note, request: request, server: server,
+                               notification: notification, title: title)
+            done()
         }
-        var link = info[PushKeys.link] as? String
+    }
+
+    private static func respond(to action: String, link: String?, note: String?, request: Int?, server: String?,
+                                notification: String, title: String) async {
+        // Jóváhagyás / Elutasítás decide a new request in the background, without opening the app.
+        if action == PushPresentation.approveAction || action == PushPresentation.denyAction {
+            return await decide(action == PushPresentation.approveAction, note: note, request: request, server: server,
+                                notification: notification, title: title)
+        }
+        var link = link
         // Lejátszás starts the title; Részletek and a tap on the notification open its page.
-        if response.actionIdentifier == PushPresentation.playAction,
+        if action == PushPresentation.playAction,
            let l = link, let url = URL(string: l), case .item(let id)? = KinoraLink(url: url) {
             link = KinoraLink.play(id).url.absoluteString
         }
-        await PushManager.shared.opened(server: server, link: link)
+        PushManager.shared.opened(server: server, link: link)
     }
 
     /// The buttons under a long-pressed notification of a title that can be played now
