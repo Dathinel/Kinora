@@ -41,6 +41,10 @@ A kiadások részletes jegyzete: [docs/releases/](docs/releases/). Ez a fájl a 
   app előbb megnézi, van-e elég hely. A szerver frissítése kell hozzá, a helyet az app 1.2.6-os verziója ellenőrzi. /
   One button downloads all missing episodes of a season to the device in the chosen quality, after checking the free
   space. Needs the updated server; the space check needs version 1.2.6 of the app.
+- **Android, értesítések:** az új kérés értesítésén Jóváhagyás és Elutasítás gomb van, az elutasításhoz indok is írható; az
+  értesítés koppintásra a kéréseket nyitja meg a kezdőlap helyett, és részletesebb a szövege. / A new request can be
+  approved or denied right on its notification, with an optional reason; tapping it opens the requests instead of the home
+  page, and its text says more.
 - **Mac, lejátszó:** a vezérlők akkor is eltűnnek, ha a néző megnyitotta a beállítások vagy a fejezetek menüjét. / The
   player's controls hide again after the options or chapters menu was opened.
 - **iPhone, iPad, Mac és Apple TV, csillagok:** a filmek, sorozatok, évadok és epizódok oldalán 1–5 csillag adható,

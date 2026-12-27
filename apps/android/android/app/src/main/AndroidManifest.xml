@@ -89,6 +89,8 @@
             android:name=".HandOffJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Jóváhagyás / Elutasítás on the notification of a new request -->
+        <receiver android:name=".DecideReceiver" android:exported="false" />
         <receiver android:name=".HandOffJob$Finished" android:exported="true">
             <intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter>
         </receiver>

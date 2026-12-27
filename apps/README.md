@@ -139,7 +139,7 @@ A webkliens `web/static/appshell.js`-e köti be őket (`KinoraApp.haptic`, `shar
 | Rezgés, megosztás | `KinoraAndroid.haptic`, `share` | lejátszás/tekerés, kedvenc, átugrás, következő rész; a party linkje a rendszer megosztójával |
 | Widgetek | `Widgets`, `SyncJob` | Folytatás és Új a könyvtárban (3 poszter), Napló (e havi megtekintések, órák) |
 | Android TV „Lejátszás következő” sor | `WatchNext` | a Folytatás és a következő részek; a poszter címe csak képre jó tokent visz (`media_token`) |
-| Értesítések | `SyncJob` | Google push nélkül: a szerver megőrzi őket, az app negyedóránként lekéri (`GET /api/push/android/inbox`); a Fiók oldalon kapcsolható |
+| Értesítések | `SyncJob`, `DecideReceiver` | Google push nélkül: a szerver megőrzi őket, az app negyedóránként lekéri (`GET /api/push/android/inbox`); a Fiók oldalon kapcsolható; az új kérésen Jóváhagyás és Elutasítás gomb (indokkal), a döntést az app a háttérben küldi el |
 | Chromecast | `KinoraCast` | Default Media Receiver; a lejátszó H.264/AAC streamet kér hozzá, a címben stream-tokennel; partyban nincs |
 
 A háttérmunkát (`SyncJob`, JobScheduler, hálózattal) a WebView `kinora_session` sütijével, `Authorization: Bearer`-ként végzi az app.

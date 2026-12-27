@@ -118,18 +118,14 @@ public class SyncJob extends JobService {
         JSONArray msgs = api.get("/api/push/android/inbox").optJSONArray("messages");
         if (msgs == null || msgs.length() == 0) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, ctx.getString(R.string.channel_notifications), NotificationManager.IMPORTANCE_DEFAULT));
-        }
         for (int i = 0; i < msgs.length(); i++) {
             JSONObject m = msgs.optJSONObject(i);
             if (m == null || m.optString("title").isEmpty()) continue;
-            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(ctx, CHANNEL) : new Notification.Builder(ctx);
-            b.setSmallIcon(R.drawable.ic_stat_kinora)
-                    .setContentTitle(m.optString("title"))
-                    .setContentText(m.optString("body"))
-                    .setStyle(new Notification.BigTextStyle().bigText(m.optString("body")))
-                    .setAutoCancel(true)
+            String title = m.optString("title"), sub = m.optString("sub"), text = m.optString("text"), body = m.optString("body");
+            Notification.Builder b = builder(ctx)
+                    .setContentTitle(title)
+                    .setContentText(NoticeRules.line(sub, text, body))
+                    .setStyle(new Notification.BigTextStyle().bigText(NoticeRules.expanded(sub, text, body)))
                     .setContentIntent(open(ctx, link(m), i));
             String img = m.optString("image");
             if (img.startsWith("/")) {
@@ -137,8 +133,19 @@ public class SyncJob extends JobService {
                 if (bm != null) b.setLargeIcon(bm);
             }
             String tag = m.optString("tag");
-            nm.notify(tag.isEmpty() ? null : tag, tag.isEmpty() ? (int) (System.currentTimeMillis() / 1000 + i) : 0, b.build());
+            int id = tag.isEmpty() ? (int) (System.currentTimeMillis() / 1000 + i) : 0;
+            if (tag.isEmpty()) tag = null;
+            long req = m.optLong("req");
+            if (NoticeRules.decidable(m.optString("type"), req)) DecideReceiver.addButtons(ctx, b, api.origin, req, title, tag, id);
+            nm.notify(tag, id, b.build());
         }
+    }
+
+    /** A notification on the app's channel, which goes away when tapped. */
+    static Notification.Builder builder(Context ctx) {
+        ctx.getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel(CHANNEL, ctx.getString(R.string.channel_notifications), NotificationManager.IMPORTANCE_DEFAULT));
+        return new Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_kinora).setAutoCancel(true);
     }
 
     static Uri link(JSONObject m) {

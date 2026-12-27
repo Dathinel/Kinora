@@ -27,4 +27,17 @@
         <item quantity="one">%d óra</item>
         <item quantity="other">%d óra</item>
     </plurals>
+    <string name="request_approve">Jóváhagyás</string>
+    <string name="request_deny">Elutasítás</string>
+    <string name="request_reason">Indok (nem kötelező)</string>
+    <string name="request_approved">Jóváhagyva</string>
+    <string name="request_denied">Elutasítva</string>
+    <string name="request_approve_failed">Nem sikerült jóváhagyni a kérést.</string>
+    <string name="request_deny_failed">Nem sikerült elutasítani a kérést.</string>
+    <string name="request_err_server">Ez az értesítés egy másik Kinora-szerverről jött, amelyre ezen az eszközön nem vagy bejelentkezve.</string>
+    <string name="request_err_decided">Ez a kérés már nem dönthető el.</string>
+    <string name="request_err_admin">Ehhez adminisztrátori jog kell.</string>
+    <string name="request_err_offline">A szerver nem válaszolt. A kérések oldalán nézd meg, hogy a döntés átment-e.</string>
+    <string name="request_err_locked">Oldd fel a telefont, és próbáld újra.</string>
+    <string name="request_err_status">A szerver hibát jelzett (%d).</string>
 </resources>

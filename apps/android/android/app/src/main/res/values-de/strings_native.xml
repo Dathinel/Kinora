@@ -27,4 +27,17 @@
         <item quantity="one">%d Stunde</item>
         <item quantity="other">%d Stunden</item>
     </plurals>
+    <string name="request_approve">Genehmigen</string>
+    <string name="request_deny">Ablehnen</string>
+    <string name="request_reason">Grund (optional)</string>
+    <string name="request_approved">Genehmigt</string>
+    <string name="request_denied">Abgelehnt</string>
+    <string name="request_approve_failed">Die Anfrage konnte nicht genehmigt werden.</string>
+    <string name="request_deny_failed">Die Anfrage konnte nicht abgelehnt werden.</string>
+    <string name="request_err_server">Diese Mitteilung kam von einem anderen Kinora-Server, bei dem du auf diesem Gerät nicht angemeldet bist.</string>
+    <string name="request_err_decided">Über diese Anfrage kann nicht mehr entschieden werden.</string>
+    <string name="request_err_admin">Dafür sind Administratorrechte nötig.</string>
+    <string name="request_err_offline">Der Server hat nicht geantwortet. Sieh auf der Seite der Anfragen nach, ob die Entscheidung ankam.</string>
+    <string name="request_err_locked">Entsperre das Telefon und versuche es noch einmal.</string>
+    <string name="request_err_status">Der Server meldete einen Fehler (%d).</string>
 </resources>

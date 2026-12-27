@@ -27,4 +27,17 @@
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
+    <string name="request_approve">Approve</string>
+    <string name="request_deny">Deny</string>
+    <string name="request_reason">Reason (optional)</string>
+    <string name="request_approved">Approved</string>
+    <string name="request_denied">Denied</string>
+    <string name="request_approve_failed">Couldn\'t approve the request.</string>
+    <string name="request_deny_failed">Couldn\'t deny the request.</string>
+    <string name="request_err_server">This notification came from another Kinora server, where you are not signed in on this device.</string>
+    <string name="request_err_decided">This request can no longer be decided.</string>
+    <string name="request_err_admin">This needs an administrator.</string>
+    <string name="request_err_offline">The server gave no answer. Check on the Requests page whether it went through.</string>
+    <string name="request_err_locked">Unlock the phone, then try again.</string>
+    <string name="request_err_status">The server reported an error (%d).</string>
 </resources>
