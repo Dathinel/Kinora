@@ -4,7 +4,7 @@ import { T } from './i18n';
 import { Api, SavedServer, loadServers, currentServerId, saveServers, setCurrentServer, serverURLs } from './api';
 import { isLocalHost } from './address';
 import { uiMode, Mode, exitApp, keyAction, onNativeBack, isTyping } from './platform';
-import { move, focusFirst, focusEl, scope } from './focus';
+import { move, focusFirst, focusEl, scope, focusables } from './focus';
 
 export interface Profile { id: number; name: string; color: string; has_pin: boolean; is_kids: boolean; sub_langs: string; audio_langs: string; sub_mode: string; autoplay_next: boolean; max_bitrate: number; skip_intro?: string }
 export interface Me { user: { id: number; username: string; is_admin: boolean }; profile: Profile | null; profiles: Profile[]; profile_locked: boolean; device_id: string; media_token: string; server_name: string; version: string }
@@ -88,23 +88,39 @@ const layers: Layer[] = [];
 /** Opens a sheet (mobile: bottom sheet, TV: centred panel). Returns its close function. */
 export function sheet(title: string | null, body: Child, opts: { wide?: boolean; onClose?: () => void } = {}): Layer {
   const prevFocus = document.activeElement;
-  const panel = h('div.sheet' + (opts.wide ? '.wide' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': title || '' },
+  const panel = h('div.sheet' + (opts.wide ? '.wide' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': title || '', tabindex: '-1' },
     title && h('h2.sheet-title', null, title), body);
   const el = h('div.layer', { onclick: (e: Event) => { if (e.target === el) layer.close(); } }, panel);
+  function onTab(e: KeyboardEvent) {
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (layers[layers.length - 1] !== layer) return;
+    const list = focusables(panel);
+    if (!list.length) { e.preventDefault(); focusEl(panel); return; }
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const next = i < 0 ? (e.shiftKey ? list.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + list.length) % list.length;
+    e.preventDefault();
+    focusEl(list[next]);
+  }
   const layer: Layer = {
     el, prevFocus,
     close: () => {
       const i = layers.indexOf(layer);
       if (i < 0) return;
       layers.splice(i, 1);
+      document.removeEventListener('keydown', onTab, true);
       el.parentNode && el.parentNode.removeChild(el);
       opts.onClose && opts.onClose();
       if (prevFocus && (prevFocus as HTMLElement).focus && document.body.contains(prevFocus)) focusEl(prevFocus as HTMLElement);
     },
   };
+  document.addEventListener('keydown', onTab, true);
   layers.push(layer);
   document.body.appendChild(el);
-  window.setTimeout(() => focusFirst(), 0);
+  window.setTimeout(() => {
+    if (layers[layers.length - 1] !== layer) return;
+    focusFirst();
+    if (!layer.el.contains(document.activeElement)) focusEl(panel);
+  }, 0);
   return layer;
 }
 
